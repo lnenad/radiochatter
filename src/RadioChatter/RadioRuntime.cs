@@ -7,6 +7,7 @@ namespace RadioChatter
 {
     internal static class RadioRuntime
     {
+        private static int _lastTickFrame = -1;
         private static StatePoller _poller;
         private static RadioAudioPlayer _output;
         private static VoiceCommandController _voice;
@@ -15,6 +16,7 @@ namespace RadioChatter
 
         public static void Initialize(StatePoller poller, RadioAudioPlayer output, VoiceCommandController voice, Config config, ManualLogSource log)
         {
+            _lastTickFrame = -1;
             _poller = poller;
             _output = output;
             _voice = voice;
@@ -24,6 +26,10 @@ namespace RadioChatter
 
         public static void Tick()
         {
+            // Both the plugin and HUD hooks can drive this runtime in one frame.
+            int frame = UnityEngine.Time.frameCount;
+            if (_lastTickFrame == frame) return;
+            _lastTickFrame = frame;
             _poller?.Tick();
             _voice?.Tick();
             _output?.SetPushToTalkActive(_voice != null && _voice.IsPushToTalkHeld);
@@ -42,6 +48,7 @@ namespace RadioChatter
 
         public static void Shutdown()
         {
+            _lastTickFrame = -1;
             _output?.Shutdown();
             _poller = null;
             _output = null;
